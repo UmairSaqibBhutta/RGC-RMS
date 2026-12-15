@@ -26,6 +26,26 @@ class VisitorDetailScreen extends StatelessWidget {
       return Scaffold(
         backgroundColor: const Color(0xFFF7F8FA),
         appBar: mAppbar('Visitor Details', action: [
+          if (visitor.hasImage)
+            c.isDownloading
+                ? const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 14),
+                    child: Center(
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: appColor),
+                      ),
+                    ),
+                  )
+                : IconButton(
+                    tooltip: visitor.images.length > 1
+                        ? 'Download all images'
+                        : 'Download image',
+                    icon: const Icon(Icons.download_outlined, color: appColor),
+                    onPressed: () => c.downloadImages(visitor.images),
+                  ),
           IconButton(
             tooltip: 'Edit',
             icon: const Icon(Icons.edit_outlined, color: appColor),

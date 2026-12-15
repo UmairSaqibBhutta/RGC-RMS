@@ -2,7 +2,10 @@ import 'dart:developer';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:gal/gal.dart';
 import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
+import 'package:leadmanagementsystem/constants/constants.dart';
 import 'package:leadmanagementsystem/constants/api_urls.dart';
 import 'package:leadmanagementsystem/main.dart';
 import 'package:leadmanagementsystem/models/visitor_detail_model.dart';
@@ -36,6 +39,7 @@ class VisitorController extends GetxController {
   List<VisitorDetail> _all = [];
   bool isListLoading = false;
   bool isSubmitting = false;
+  bool isDownloading = false;
   String searchQuery = '';
 
   static final _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
@@ -196,6 +200,61 @@ class VisitorController extends GetxController {
     } finally {
       isSubmitting = false;
       update();
+    }
+  }
+
+  /// Saves every image in [names] to the phone's gallery.
+  /// Works the same for one image or many.
+  Future<void> downloadImages(List<String> names) async {
+    if (names.isEmpty || isDownloading) return;
+    isDownloading = true;
+    update();
+
+    var saved = 0;
+    var permissionDenied = false;
+    try {
+      for (final name in names) {
+        try {
+          final res = await http
+              .get(Uri.parse(baseUrl + name))
+              .timeout(const Duration(seconds: 45));
+          if (res.statusCode != 200 || res.bodyBytes.isEmpty) {
+            log('❌ download $name: HTTP ${res.statusCode}');
+            continue;
+          }
+          final dot = name.lastIndexOf('.');
+          await Gal.putImageBytes(
+            res.bodyBytes,
+            name: dot > 0 ? name.substring(0, dot) : name,
+          );
+          saved++;
+        } on GalException catch (e) {
+          log('❌ save $name: ${e.type}');
+          if (e.type == GalExceptionType.permissionDenied) {
+            permissionDenied = true;
+            break; // no point trying the rest
+          }
+        } catch (e) {
+          log('❌ download $name: $e');
+        }
+      }
+    } finally {
+      isDownloading = false;
+      update();
+    }
+
+    if (permissionDenied) {
+      CustomSnackbar.error(
+          'Gallery permission denied. Allow photo access in Settings to save images.');
+    } else if (saved == names.length) {
+      CustomSnackbar.success(saved == 1
+          ? 'Image saved to gallery'
+          : '$saved images saved to gallery');
+    } else if (saved > 0) {
+      CustomSnackbar.warning(
+          'Saved $saved of ${names.length} images. Some failed to download.');
+    } else {
+      CustomSnackbar.error('Failed to download image. Check your connection.');
     }
   }
 

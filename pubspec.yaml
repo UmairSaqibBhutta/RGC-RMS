@@ -51,6 +51,7 @@ dependencies:
   animated_snack_bar: ^0.4.0
   image_picker: ^1.2.2
   cached_network_image: ^3.4.1
+  gal: ^3.0.1
 dependency_overrides:
   intl: ^0.20.0
 
