@@ -359,6 +359,12 @@ class _FullScreenImagesState extends State<_FullScreenImages> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
+        automaticallyImplyLeading: false,
+        leading: IconButton(
+          tooltip: 'Close',
+          icon: const Icon(Icons.close, color: Colors.white, size: 26),
+          onPressed: () => Get.back(),
+        ),
         title: Text(widget.images.length > 1
             ? 'Visiting Card ${_index + 1}/${widget.images.length}'
             : 'Visiting Card'),
